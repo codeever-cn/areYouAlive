@@ -17,6 +17,32 @@ struct Index {
   @State isEditingPhone: boolean = false
   @State lastSignInLocation: LocationInfo | null = null
   @State lastSignInTimestamp: number = 0
+  private clockTimer: number = -1;
+
+  onPageShow(): void {
+    if (this.isSignIn || this.clockTimer !== -1) {
+      return;
+    }
+    this.newTime = new Date().toLocaleString();
+    this.clockTimer = setInterval(() => {
+      this.newTime = new Date().toLocaleString();
+    }, 1000);
+  }
+
+  onPageHide(): void {
+    this.stopClock();
+  }
+
+  aboutToDisappear(): void {
+    this.stopClock();
+  }
+
+  private stopClock(): void {
+    if (this.clockTimer !== -1) {
+      clearInterval(this.clockTimer);
+      this.clockTimer = -1;
+    }
+  }
 
   async aboutToAppear() {
     try {
@@ -34,6 +60,9 @@ struct Index {
       this.userName = saveName;
       this.Phone = savePhone;
       this.isSignIn = saveSign;
+      if (saveSign) {
+        this.stopClock();
+      }
       this.Time = saveTime;
       this.lastSignInTimestamp = saveTimestamp;
 
@@ -48,10 +77,6 @@ struct Index {
 
       // 检查是否超过48小时未签到
       this.checkAndSendEmergencySms();
-
-      setInterval(() => {
-        this.newTime = new Date().toLocaleString();
-      }, 1000);
     } catch (err) {
       console.error('偏好设置加载失败:', JSON.stringify(err));
     }
@@ -237,6 +262,7 @@ struct Index {
             this.saveToLocal()
           }
           this.isSignIn = true
+          this.stopClock();
         })
 
 
